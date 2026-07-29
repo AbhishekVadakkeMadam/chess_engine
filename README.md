@@ -18,6 +18,7 @@ A state-of-the-art, high-performance chess engine and desktop application built 
   * **Quiescence Search SEE Filtering**: Static Exchange Evaluation and Delta Pruning for capture filtering.
 * **⚡ Lock-Free Atomic Transposition Table**: 64-bit dual-word packed entries (`word0` key XOR data, `word1` bitfields) with generational age tracking and depth-preferred replacement schemes.
 * **🔮 Interactive Desktop GUI (eframe / egui)**:
+  * **Official Lichess Piece Graphics**: Integrated high-resolution **Lichess (`cburnett`) piece icon set** for board pieces and fluid cursor dragging.
   * **Premoves Engine**: Queue moves during opponent/engine turns with visual **vector directional arrows** and **glowing purple target highlights**.
   * **Live Analytics Dashboard**: Real-time display of evaluation ($cp / M$), Nodes, Selective Depth ($seldepth$), Search Speed ($NPS$), and Best PV line.
   * **Multi-Theme Canvas**: Emerald Wood, Midnight Cyber, and Classic Walnut themes.
@@ -30,6 +31,8 @@ A state-of-the-art, high-performance chess engine and desktop application built 
 
 ```
 my_chess_engine/
+├── assets/
+│   └── pieces/        # Official Lichess (cburnett) high-res piece vector & PNG graphics
 ├── src/
 │   ├── attacks.rs     # Pre-calculated leaper attacks (Knights, Kings, Pawns)
 │   ├── board.rs       # Bitboard state, move application, FEN parser, castling/EP

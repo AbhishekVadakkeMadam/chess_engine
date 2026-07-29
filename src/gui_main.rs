@@ -114,6 +114,9 @@ pub struct ChessGuiApp {
     search_id_counter: u64,
     active_search_id: Option<u64>,
     is_searching: bool,
+
+    // Lichess Piece Textures Cache
+    piece_textures: std::collections::HashMap<(PieceType, Color), egui::TextureHandle>,
 }
 
 impl Default for ChessGuiApp {
@@ -202,6 +205,7 @@ impl Default for ChessGuiApp {
             search_id_counter: 0,
             active_search_id: None,
             is_searching: false,
+            piece_textures: std::collections::HashMap::new(),
         }
     }
 }
@@ -360,6 +364,36 @@ impl ChessGuiApp {
             pgn.push_str(&current_pair);
         }
         pgn
+    }
+
+    fn get_piece_texture(
+        &mut self,
+        ctx: &egui::Context,
+        pt: PieceType,
+        color: Color,
+    ) -> &egui::TextureHandle {
+        self.piece_textures.entry((pt, color)).or_insert_with(|| {
+            let (name, bytes): (&str, &[u8]) = match (pt, color) {
+                (PieceType::Pawn, Color::White) => ("wP", include_bytes!("../assets/pieces/wP.png")),
+                (PieceType::Knight, Color::White) => ("wN", include_bytes!("../assets/pieces/wN.png")),
+                (PieceType::Bishop, Color::White) => ("wB", include_bytes!("../assets/pieces/wB.png")),
+                (PieceType::Rook, Color::White) => ("wR", include_bytes!("../assets/pieces/wR.png")),
+                (PieceType::Queen, Color::White) => ("wQ", include_bytes!("../assets/pieces/wQ.png")),
+                (PieceType::King, Color::White) => ("wK", include_bytes!("../assets/pieces/wK.png")),
+                (PieceType::Pawn, Color::Black) => ("bP", include_bytes!("../assets/pieces/bP.png")),
+                (PieceType::Knight, Color::Black) => ("bN", include_bytes!("../assets/pieces/bN.png")),
+                (PieceType::Bishop, Color::Black) => ("bB", include_bytes!("../assets/pieces/bB.png")),
+                (PieceType::Rook, Color::Black) => ("bR", include_bytes!("../assets/pieces/bR.png")),
+                (PieceType::Queen, Color::Black) => ("bQ", include_bytes!("../assets/pieces/bQ.png")),
+                (PieceType::King, Color::Black) => ("bK", include_bytes!("../assets/pieces/bK.png")),
+            };
+            let img = image::load_from_memory_with_format(bytes, image::ImageFormat::Png)
+                .expect("Failed to decode PNG piece texture")
+                .to_rgba8();
+            let (w, h) = (img.width() as usize, img.height() as usize);
+            let color_img = egui::ColorImage::from_rgba_unmultiplied([w, h], img.as_raw());
+            ctx.load_texture(name, color_img, egui::TextureOptions::LINEAR)
+        })
     }
 
     fn piece_symbol(pt: PieceType, color: Color) -> &'static str {
@@ -843,22 +877,16 @@ impl eframe::App for ChessGuiApp {
                                 }
                             }
 
-                            // Render Static Piece Symbol
+                            // Render Static Piece Icon (Lichess cburnett set)
                             if self.dragged_sq != Some(sq) {
                                 if let Some((pt, color)) = self.board.piece_at(sq) {
-                                    let symbol = Self::piece_symbol(pt, color);
-                                    let text_color = if color == Color::White {
-                                        Color32::WHITE
-                                    } else {
-                                        Color32::from_rgb(15, 23, 42)
-                                    };
-
-                                    painter.text(
-                                        sq_rect.center(),
-                                        Align2::CENTER_CENTER,
-                                        symbol,
-                                        FontId::proportional(square_size * 0.75),
-                                        text_color,
+                                    let texture = self.get_piece_texture(ctx, pt, color);
+                                    let piece_rect = sq_rect.shrink(square_size * 0.04);
+                                    painter.image(
+                                        texture.id(),
+                                        piece_rect,
+                                        Rect::from_min_max(Pos2::ZERO, Pos2::new(1.0, 1.0)),
+                                        Color32::WHITE,
                                     );
                                 }
                             }
@@ -960,26 +988,22 @@ impl eframe::App for ChessGuiApp {
                         painter.line_segment([p2, arrow_p2], arrow_stroke);
                     }
 
-                    // Floating Dragged Piece under Mouse Cursor
+                    // Floating Dragged Piece under Mouse Cursor (Lichess Icon)
                     if let Some(drag_sq) = self.dragged_sq {
                         if is_pointer_down {
                             if let Some(pos) = pointer_pos {
                                 if let Some((pt, color)) = self.board.piece_at(drag_sq) {
-                                    let symbol = Self::piece_symbol(pt, color);
-                                    let text_color = if color == Color::White {
-                                        Color32::WHITE
-                                    } else {
-                                        Color32::from_rgb(15, 23, 42)
-                                    };
+                                    let texture = self.get_piece_texture(ctx, pt, color);
+                                    let drag_size = Vec2::splat(square_size * 0.9);
+                                    let drag_rect = Rect::from_center_size(pos, drag_size);
 
                                     painter.circle_filled(pos, square_size * 0.42, Color32::from_rgba_unmultiplied(6, 182, 212, 100));
 
-                                    painter.text(
-                                        pos,
-                                        Align2::CENTER_CENTER,
-                                        symbol,
-                                        FontId::proportional(square_size * 0.85),
-                                        text_color,
+                                    painter.image(
+                                        texture.id(),
+                                        drag_rect,
+                                        Rect::from_min_max(Pos2::ZERO, Pos2::new(1.0, 1.0)),
+                                        Color32::WHITE,
                                     );
 
                                     ctx.request_repaint();
